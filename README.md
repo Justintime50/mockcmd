@@ -33,6 +33,10 @@ Below is an example on how to setup your CMD command in a way it can be easily m
 package mypackage
 
 import (
+    "bytes"
+    "fmt"
+    "os/exec"
+
     "github.com/justintime50/mockcmd"
 )
 
@@ -61,6 +65,13 @@ func myCommandFunction(cmdContext mockcmd.ExecContext) (*bytes.Buffer, error) {
 Below is an example on how to setup your test to mock your command from above:
 
 ```go
+import (
+    "os"
+    "testing"
+
+    "github.com/justintime50/mockcmd"
+)
+
 // Mock a success and failure response from exec.Command
 func TestMyCommandFunctionSuccess(t *testing.T) {
     stdout, err := myCommandFunction(mockcmd.MockExecSuccess)
