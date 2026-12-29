@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v0.5.0 (2026-12-29)
+
+- BREAKING: Drops support for Go versions below 1.26. The go directive is now 1.26 and CI tests Go 1.26 and 1.27
+- Runs the mocked commands in the unit tests and checks the arguments passed through to them
+- Fixes the TestMockExecFailure type assertion message, which named MockExecSuccess
+- Fixes the README usage examples, which omitted required imports
+- Updates CI actions and golangci-lint
+
 ## v0.4.0 (2024-08-23)
 
 - Adds support for Go 1.22 and 1.23
