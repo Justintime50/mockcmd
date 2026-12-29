@@ -6,12 +6,30 @@ import (
 	"os"
 	"os/exec"
 	"reflect"
+	"slices"
 	"strconv"
 	"testing"
 )
 
 // NOTE: We don't test the `if os.Getenv("MOCKCMD_INTERNAL_TEST") != "1"` blocks because then tests fail due to calling `t.Error()`
 // As such, we won't be able to reach 100% coverage because we can't run the couple lines that are unreachable in a test setting
+
+// TestMockProcessSuccess is the helper process MockExecSuccess re-executes.
+func TestMockProcessSuccess(t *testing.T) {
+	if os.Getenv("GO_TEST_PROCESS") != "1" {
+		return
+	}
+	_, _ = os.Stdout.WriteString("mocked Stdout")
+	os.Exit(0)
+}
+
+// TestMockProcessFailure is the helper process MockExecFailure re-executes.
+func TestMockProcessFailure(t *testing.T) {
+	if os.Getenv("GO_TEST_PROCESS") != "1" {
+		return
+	}
+	os.Exit(1)
+}
 
 func TestMockExecSuccess(t *testing.T) {
 	mockExecSuccess := MockExecSuccess("echo", "Hello World")
@@ -26,6 +44,18 @@ func TestMockExecSuccess(t *testing.T) {
 	if actualTestEnv[0] != expectedTestEnv[0] {
 		t.Errorf("GO_TEST_PROCESS is not the expected value, got: %s, want: %s", actualTestEnv[0], expectedTestEnv[0])
 	}
+
+	expectedArgs := []string{os.Args[0], "-test.run=TestMockProcessSuccess", "--", "echo", "Hello World"}
+	if !slices.Equal(mockExecSuccess.Args, expectedArgs) {
+		t.Errorf("MockExecSuccess args = %v, want %v", mockExecSuccess.Args, expectedArgs)
+	}
+
+	var stdout bytes.Buffer
+	mockExecSuccess.Stdout = &stdout
+	err := mockExecSuccess.Run()
+	if !Success(t, &stdout, err) {
+		t.Errorf("MockExecSuccess did not return the mocked stdout")
+	}
 }
 
 func TestMockExecFailure(t *testing.T) {
@@ -33,13 +63,23 @@ func TestMockExecFailure(t *testing.T) {
 
 	expectedCmdType := "exec.Cmd"
 	if reflect.TypeOf(mockExecFailure) != reflect.TypeOf(&exec.Cmd{}) {
-		t.Errorf("MockExecSuccess is not the expected type %s, got: %s", expectedCmdType, reflect.TypeOf(mockExecFailure))
+		t.Errorf("MockExecFailure is not the expected type %s, got: %s", expectedCmdType, reflect.TypeOf(mockExecFailure))
 	}
 
 	actualTestEnv := mockExecFailure.Env
 	expectedTestEnv := []string{"GO_TEST_PROCESS=1"}
 	if actualTestEnv[0] != expectedTestEnv[0] {
 		t.Errorf("GO_TEST_PROCESS is not the expected value, got: %s, want: %s", actualTestEnv[0], expectedTestEnv[0])
+	}
+
+	expectedArgs := []string{os.Args[0], "-test.run=TestMockProcessFailure", "--", "echo", "Hello World"}
+	if !slices.Equal(mockExecFailure.Args, expectedArgs) {
+		t.Errorf("MockExecFailure args = %v, want %v", mockExecFailure.Args, expectedArgs)
+	}
+
+	err := mockExecFailure.Run()
+	if !Fail(t, err) {
+		t.Errorf("MockExecFailure did not return an error")
 	}
 }
 
